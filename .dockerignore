@@ -6,3 +6,4 @@ nginx.conf
 __pycache__/
 *.pyc
 .env
+xray.zip

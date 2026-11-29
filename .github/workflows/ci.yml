@@ -1,0 +1,31 @@
+name: CI Build & Test
+
+# Когда запускать робота: при каждом пуше в ветку main
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    # На каком чистом облачном сервере запускать
+    runs-on: ubuntu-latest
+
+    steps:
+      # Шаг 1: облачный сервер скачивает твой код с GitHub
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Шаг 2: проверяем, что в compose.yaml нет опечаток синтаксиса
+      - name: Validate compose.yaml
+        run: docker compose config -q
+
+      # Шаг 3: собираем образ с нуля (скачает Xray, поставит Flask и Gunicorn)
+      - name: Build Docker image
+        run: docker build -t vless-checker:ci .
+
+      # Шаг 4: запускаем одноразовый контейнер и проверяем, что Xray живой
+      - name: Smoke test Xray
+        run: docker run --rm vless-checker:ci /home/appuser/xray_folder/xray version
+      # ШАГ 5
+      - name: Zapusk konteinera
+        run: docker run --rm vless-checker:ci gunicorn --version

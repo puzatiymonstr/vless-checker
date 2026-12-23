@@ -1,6 +1,6 @@
 services:
   vpn-checker:
-    build: .
+    image: ghcr.io/puzatiymonstr/vless-checker:latest
     container_name: izvini
     restart: unless-stopped
     volumes:

@@ -1,31 +1,43 @@
-name: CI Build & Test
+name: CI Build & Push
 
-# Когда запускать робота: при каждом пуше в ветку main
 on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/puzatiymonstr/vless-checker
+
 jobs:
-  build-and-test:
-    # На каком чистом облачном сервере запускать
+  build-and-push:
     runs-on: ubuntu-latest
 
     steps:
-      # Шаг 1: облачный сервер скачивает твой код с GitHub
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # Шаг 2: проверяем, что в compose.yaml нет опечаток синтаксиса
       - name: Validate compose.yaml
         run: docker compose config -q
 
-      # Шаг 3: собираем образ с нуля (скачает Xray, поставит Flask и Gunicorn)
       - name: Build Docker image
-        run: docker build -t vless-checker:ci .
+        run: |
+          docker build \
+            -t $IMAGE_NAME:latest \
+            -t $IMAGE_NAME:${{ github.sha }} .
 
-      # Шаг 4: запускаем одноразовый контейнер и проверяем, что Xray живой
       - name: Smoke test Xray
-        run: docker run --rm vless-checker:ci /home/appuser/xray_folder/xray version
-      # ШАГ 5
-      - name: Zapusk konteinera
-        run: docker run --rm vless-checker:ci gunicorn --version
+        run: docker run --rm $IMAGE_NAME:latest /home/appuser/xray_folder/xray version
+
+      - name: Smoke test Gunicorn
+        run: docker run --rm $IMAGE_NAME:latest gunicorn --version
+
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push image to GHCR
+        run: |
+          docker push $IMAGE_NAME:${{ github.sha }}
+          docker push $IMAGE_NAME:latest
